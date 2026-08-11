@@ -1,0 +1,214 @@
+{% extends "attendanceqr/base.html" %}
+{% block content %}
+<div class="card shadow-sm p-3" style="max-width: 500px; margin: auto; border-radius: 12px;">
+  <h5 class="mb-3 text-center">
+    <span class="emoji">✏️</span> Edit Event
+  </h5>
+
+  <form method="post" class="d-flex flex-column gap-3">
+    {% csrf_token %}
+    
+    <!-- Nama Event -->
+    <div>
+      <label class="form-label small">Nama Event</label>
+      <input type="text" class="form-control form-control-sm" value="{{ event.nama }}" disabled>
+    </div>
+    
+    <!-- Tempat / Alamat -->
+    <div>
+      <label class="form-label small">Tempat / Alamat</label>
+      <textarea name="tempat" rows="4" class="form-control form-control-sm">
+        {{ event.tempat|default_if_none:"" }}
+      </textarea>
+    </div>
+    
+    <!-- Tarikh & Tahun inline -->
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label class="form-label small">Tarikh</label>
+        <input type="date" name="tarikh" 
+               class="form-control form-control-sm" 
+               value="{{ event.tarikh|date:'Y-m-d' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small">📅 Tahun</label>
+        <select name="tahun" class="form-select form-select-sm">
+          <option value="">-- Pilih Tahun --</option>
+          {% for y in years %}
+            <option value="{{ y }}" {% if event.tahun == y %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Buttons inline -->
+    <div class="d-flex justify-content-between">
+      <button type="submit" class="btn pastel-btn-blue ripple-btn btn-sm">💾 Simpan</button>
+      <a href="{% url 'event_list' %}" class="btn pastel-btn-grey ripple-btn btn-sm">↩️ Kembali</a>
+    </div>
+  </form>
+</div>
+
+<style>
+
+
+/* =========================
+   Card Dark Glassmorphism
+   ========================= */
+.card {
+  background: rgba(30, 30, 30, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.1);
+  animation: slideIn 0.8s ease forwards;
+  transition: all 0.4s ease;
+}
+.card:hover {
+  transform: scale(1.02);
+  border: 1px solid rgba(255,255,255,0.25);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.6);
+}
+
+/* Title playful elegan */
+.card h5 {
+  font-weight: 600;
+  color: #ffd6a5;
+  text-shadow: 0 0 6px rgba(255,214,165,0.5);
+}
+.card h5:hover {
+  animation: bounceSubtle 0.5s;
+}
+.card h5 span.emoji {
+  display: inline-block;
+  transition: transform 0.6s ease;
+}
+.card h5:hover span.emoji {
+  transform: rotate(-20deg) scale(1.2);
+}
+
+/* Label putih */
+.form-label {
+  color: #fff;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+
+/* Input fields dark glass */
+.form-control, .form-select {
+  background: rgba(50, 50, 50, 0.5);
+  color: #eee;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(6px);
+  transition: all 0.3s ease;
+}
+.form-control:focus, .form-select:focus {
+  border-color: #74c0fc;
+  box-shadow: 0 0 10px rgba(116,192,252,0.6);
+}
+.form-control[disabled] {
+  color: #fff;
+  background: rgba(50,50,50,0.5);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* =========================
+   Glass Buttons Playful Elegan
+   ========================= */
+.pastel-btn-blue, .pastel-btn-grey {
+  border-radius: 24px;
+  border: 1px solid rgba(255,255,255,0.2);
+  backdrop-filter: blur(6px);
+  padding: 6px 16px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Blue button */
+.pastel-btn-blue {
+  background: rgba(116,192,252,0.3);
+  color: #fff;
+}
+.pastel-btn-blue:hover {
+  background: rgba(116,192,252,0.5);
+  transform: scale(1.06) rotate(-1deg);
+  box-shadow: 0 0 14px rgba(116,192,252,0.6);
+  animation: colorGlow 3s infinite;
+}
+
+/* Grey button */
+.pastel-btn-grey {
+  background: rgba(100,100,100,0.35);
+  color: #eee;
+}
+.pastel-btn-grey:hover {
+  background: rgba(150,150,150,0.45);
+  transform: scale(1.06) rotate(1deg);
+  box-shadow: 0 0 14px rgba(180,180,180,0.5);
+  animation: pulseGlow 2s infinite;
+}
+
+/* Ripple effect */
+.pastel-btn-blue::after, .pastel-btn-grey::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  background: radial-gradient(circle, rgba(255,255,255,0.6) 0%, transparent 100%);
+  transform: scale(0);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.pastel-btn-blue:active::after, .pastel-btn-grey:active::after {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  animation: rippleEffect 0.6s ease-out;
+}
+
+/* =========================
+   Animations Pack
+   ========================= */
+@keyframes rippleEffect {
+  from { transform: translate(-50%, -50%) scale(0); opacity: 0.7; }
+  to   { transform: translate(-50%, -50%) scale(20); opacity: 0; }
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes bounceSubtle {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes pulseGlow {
+  0% { box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+  50% { box-shadow: 0 0 18px rgba(255,255,255,0.4); }
+  100% { box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+}
+@keyframes colorGlow {
+  0% { box-shadow: 0 0 12px rgba(116,192,252,0.6); }
+  50% { box-shadow: 0 0 12px rgba(200,116,252,0.6); }
+  100% { box-shadow: 0 0 12px rgba(116,192,252,0.6); }
+}
+@keyframes wiggle {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(5deg); }
+  50% { transform: rotate(-5deg); }
+  75% { transform: rotate(5deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Pastikan input nampak kemas bila sebelah-sebelah */
+.row .form-control {
+  width: 100%;
+}
+
+</style>
+{% endblock %}

@@ -1,0 +1,944 @@
+{% extends 'attendanceqr/base.html' %}
+{% load static %}
+{% block content %}
+
+<h3 class="mb-4 text-center fw-bold text-primary">📊Kehadiran Peserta</h3>
+<div class="container my-3">
+
+  <!-- Ringkasan Kehadiran -->
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-primary bg-gradient text-white">
+          📊 Ringkasan Kehadiran
+        </div>
+        <div class="card-body">
+          <div class="row text-center g-3">
+            <div class="col-4">
+              <div class="summary-box bg-success-subtle">
+                <h6 class="text-success">Peserta</h6>
+                <div class="fs-2 fw-bold text-success" id="jumlahP">{{ jumlah_p }}</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="summary-box bg-info-subtle">
+                <h6 class="text-info">Wakil</h6>
+                <div class="fs-2 fw-bold text-info" id="jumlahW">{{ jumlah_w }}</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="summary-box bg-danger-subtle">
+                <h6 class="text-danger">Tidak Hadir</h6>
+                <div class="fs-2 fw-bold text-danger" id="jumlahTidakHadir">{{ jumlah_tidak_hadir }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Kehadiran Manual + Pilih Event -->
+    <div class="col-md-6">
+  <div class="card shadow-lg h-100 border-0">
+    <div class="card-header bg-info bg-gradient text-white d-flex align-items-center">
+      <i class="bi bi-person-check me-2"></i> Pilih Event & No Siri
+      </div>
+    <div class="card-body bg-light">
+
+      <!-- Pilih Tahun + Event -->
+<form method="get" class="mb-3 d-flex align-items-center gap-2">
+  <!-- Tahun -->
+  <select name="tahun" class="form-select form-select-sm" style="max-width:90px;">
+    <option value="">Tahun</option>
+    {% for y in years %}
+      <option value="{{ y }}" {% if selected_tahun == y %}selected{% endif %}>{{ y }}</option>
+    {% endfor %}
+  </select>
+
+  <!-- Event -->
+  <select name="event" id="eventSelect" class="form-select form-select-sm flex-grow-1" required>
+    <option value="">Event</option>
+    {% for e in events %}
+      <option value="{{ e.id }}" {% if e.id|stringformat:"s" == request.GET.event %}selected{% endif %}>
+        {{ e.nama }}{% if e.tempat %} - {{ e.tempat }}{% endif %}{% if e.tarikh %} - {{ e.tarikh|date:"d/m/Y" }}{% endif %}
+      </option>
+    {% endfor %}
+  </select>
+
+  <!-- Button -->
+  <button type="submit" class="btn btn-sm btn-primary">🔒</button>
+</form>
+
+
+      <!-- Input No Siri -->
+      <form method="post" id="manualForm">
+        {% csrf_token %}
+        <label for="manual_no_siri" class="form-label fw-bold">⌨️ Masukkan No Siri</label>
+        <div class="input-group mb-2">
+          <input type="text" id="manual_no_siri" name="no_siri"
+                 class="form-control form-control-sm text-center cute-input"
+                 placeholder="Contoh: 001" required>
+          <button type="button"
+                  class="btn btn-success btn-sm"
+                  onclick="manualSubmit()">Data Peserta</button>
+        </div>
+      </form>
+
+      <!-- Status feedback -->
+      <div id="manualFeedback" class="mt-3"></div>
+    </div>
+  </div>
+</div>
+
+
+    <div class="overlay d-none" id="overlayForm">
+  <form method="post" class="poskad-form" onsubmit="saveForm(event)">
+    {% csrf_token %}
+    <input type="hidden" name="event" id="eventHidden">
+    <input type="hidden" name="status" id="statusField" value="P">
+
+    <div class="poskad-container">
+      <!-- Poskad Peserta -->
+      <div class="poskad-card">
+        <h5 class="card-header text-center">👤 Maklumat Peserta</h5>
+
+        <div class="form-group">
+          <input type="text" name="no_siri" placeholder=" ">
+          <label>No Siri</label>
+        </div>
+
+        <div class="form-group">
+          <textarea name="nama" placeholder=" "></textarea>
+          <label>Nama</label>
+        </div>
+
+        <div class="form-group">
+          <input type="text" name="no_kp" placeholder=" ">
+          <label>No K/P</label>
+        </div>
+
+        <div class="form-group">
+          <input type="text" name="no_telefon" placeholder=" ">
+          <label>No Telefon</label>
+        </div>
+
+        <div class="form-group">
+          <textarea name="alamat" placeholder=" "></textarea>
+          <label>Alamat</label>
+        </div>
+
+        <div class="form-group">
+          <input type="text" name="mukim" placeholder=" ">
+          <label>Mukim</label>
+        </div>
+
+        <!-- Tick Wakil -->
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" id="wakilCheck">
+          <label class="form-check-label fw-bold" for="wakilCheck">👥 Wakil</label>
+        </div>
+
+        <!-- Butang Save/Cancel -->
+        <div class="text-center mt-3">
+          <button type="submit" class="btn btn-success btn-sm">💾 Save</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="cancelForm()">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Poskad Wakil (hidden by default) -->
+      <div class="poskad-card d-none" id="wakilCard">
+        <h5 class="card-header text-center">👥 Maklumat Wakil</h5>
+
+        <div class="form-group">
+          <select name="hubungan">
+            <option value="">-- Pilih Hubungan --</option>
+            <option value="Suami/Isteri">Suami/Isteri</option>
+            <option value="Anak">Anak</option>
+            <option value="Adik-Beradik">Adik-Beradik</option>
+            <option value="Rakan">Rakan</option>
+            <option value="Lain-lain">Lain-lain</option>
+          </select>
+          <label>Hubungan</label>
+        </div>
+
+        <div class="form-group">
+          <textarea name="nama_wakil" placeholder=" "></textarea>
+          <label>Nama Wakil</label>
+        </div>
+
+        <div class="form-group">
+  <input type="text" id="no_kp_wakil" name="no_kp_wakil" placeholder=" ">
+  <label>No K/P Wakil</label>
+</div>
+      </div>
+    </div>
+  </form>
+</div>
+
+
+
+  <!-- Log Kehadiran -->
+<div class="card mb-4 mt-4">
+  <div class="card-header bg-secondary text-white">📜 Log Kehadiran</div>
+  <div class="card-body">
+    <table class="table table-sm text-center align-middle" id="log-table">
+      <thead>
+        <tr>
+          <th>Bil</th>
+          <th>No Siri</th>
+          <th>Nama</th>
+          <th>No KP</th>
+          <th>No Telefon</th>
+          <th>Alamat</th>
+          <th>Mukim</th>
+          <th>Status</th>
+          <th>Masa</th>
+          <th>User</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for kh in kehadiran_list %}
+          <tr class="status-{{ kh.status }}">
+            <td class="text-center">{{ forloop.counter0|add:kehadiran_list.start_index }}</td>
+            <td class="text-center">{{ kh.peserta.no_siri }}</td>
+            <td>{{ kh.peserta.nama }}</td>
+            <td class="text-center">{{ kh.peserta.no_kp }}</td>
+            <td class="text-center">{{ kh.peserta.no_telefon }}</td>
+            <td style="white-space: pre-line; text-align:left; max-width:300px;">{{ kh.peserta.alamat }}</td>
+            <td>{{ kh.peserta.mukim }}</td>
+            <td class="text-center">
+              <span class="badge-status {{ kh.status }}">
+                {{ kh.status }}
+              </span>
+            </td>
+            <td class="text-center">{{ kh.masa|date:"d/m/Y H:i" }}</td>
+            <td class="text-center">{{ kh.user.username }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="10">Tiada rekod kehadiran</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- Pagination -->
+<div class="d-flex justify-content-center mt-3">
+  <nav aria-label="Page navigation">
+    <ul class="pagination pagination-sm">
+      {% if kehadiran_list.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?event={{ request.GET.event }}&page={{ kehadiran_list.previous_page_number }}">«</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">«</span></li>
+      {% endif %}
+
+      {% for num in kehadiran_list.paginator.page_range %}
+        {% if kehadiran_list.number == num %}
+          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% else %}
+          <li class="page-item"><a class="page-link" href="?event={{ request.GET.event }}&page={{ num }}">{{ num }}</a></li>
+        {% endif %}
+      {% endfor %}
+
+      {% if kehadiran_list.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?event={{ request.GET.event }}&page={{ kehadiran_list.next_page_number }}">»</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">»</span></li>
+      {% endif %}
+    </ul>
+  </nav>
+</div>
+
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+
+  // =========================
+  // Tambah rekod ke log table
+  // =========================
+  function handleResponse(data){
+    const tbody = document.querySelector("#log-table tbody");
+    if(tbody){
+      const bil = tbody.rows.length + 1;
+      const row = document.createElement("tr");
+      row.className = data.status === "P" ? "status-P highlight-row" : "status-W highlight-row";
+      row.innerHTML = `
+        <td class="text-center">${bil}</td>
+        <td class="text-center">${data.no_siri || "-"}</td>
+        <td>${data.peserta || "-"}</td>
+        <td class="text-center">${data.no_kp || "-"}</td>
+        <td class="text-center">${data.no_telefon || "-"}</td>
+        <td style="white-space: pre-line; text-align:left; max-width:280px;">${data.alamat || "-"}</td>
+        <td>${data.mukim || "-"}</td>
+        <td class="text-center"><span class="badge-status ${data.status}">${data.status}</span></td>
+        <td class="text-center">${data.masa || new Date().toLocaleString()}</td>
+        <td class="text-center">${data.user || "-"}</td>
+      `;
+      tbody.prepend(row);
+    }
+    // Update summary card
+    document.querySelector("#jumlahP").innerText = data.jumlah_p;
+    document.querySelector("#jumlahW").innerText = data.jumlah_w;
+    document.querySelector("#jumlahTidakHadir").innerText = data.jumlah_tidak_hadir;
+  }
+
+  // =========================
+  // Papar overlay peserta
+  // =========================
+  function showPoskad(data){
+    const overlay = document.getElementById("overlayForm");
+    if(overlay) overlay.classList.remove("d-none");
+
+    // reset mode wakil
+    document.getElementById("wakilCheck").checked = false;
+    document.getElementById("wakilCard").classList.add("d-none");
+    document.getElementById("statusField").value = "P";
+
+    overlay.querySelector("input[name='no_siri']").value = data.no_siri || "";
+    overlay.querySelector("textarea[name='nama']").value = data.peserta || "";
+    overlay.querySelector("input[name='no_kp']").value = data.no_kp || "";
+    overlay.querySelector("input[name='no_telefon']").value = data.no_telefon || "";
+    overlay.querySelector("textarea[name='alamat']").value = data.alamat || "";
+    overlay.querySelector("input[name='mukim']").value = data.mukim || "";
+
+    // clear data wakil
+    document.querySelector("[name='hubungan']").value = "";
+    document.querySelector("[name='nama_wakil']").value = "";
+    document.querySelector("[name='no_kp_wakil']").value = "";
+  }
+
+  // =========================
+  // Feedback message
+  // =========================
+  function showFeedback(message, type){
+    const feedback = document.getElementById("manualFeedback");
+    feedback.textContent = message;
+    feedback.className = type === "success" ? "feedback-success small-text" : "feedback-error small-text";
+    feedback.style.opacity = 1;
+    setTimeout(() => {
+      feedback.style.opacity = 0;
+      feedback.textContent = "";
+    }, 5000);
+  }
+
+  // =========================
+  // Cari peserta
+  // =========================
+  window.manualSubmit = function(){
+    const noSiri = document.getElementById("manual_no_siri")?.value;
+    const eventSelect = document.querySelector("select[name='event']");
+    const eventId = eventSelect?.value;
+    const csrfToken = document.querySelector("#manualForm input[name='csrfmiddlewaretoken']")?.value;
+
+    if(!noSiri){ showFeedback("⚠️ Masukkan No Siri!", "error"); return; }
+    if(!eventId){ showFeedback("⚠️ Pilih Event dulu!", "error"); return; }
+
+    fetch("/scan/", {
+      method: "POST",
+      headers: { "Content-Type":"application/x-www-form-urlencoded", "X-CSRFToken": csrfToken },
+      body: `no_siri=${encodeURIComponent(noSiri)}&event_id=${encodeURIComponent(eventId)}`
+    })
+    .then(r => r.json())
+    .then(data => {
+      if(data.success){
+        document.getElementById("eventHidden").value = eventId;
+        showPoskad(data);
+        showFeedback(`✔ Peserta ${data.peserta} (${data.no_siri}) ditemui.`, "success");
+      }else{
+        showFeedback(`✘ ${data.error}`, "error");
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      showFeedback("✘ Ralat sistem. Cuba lagi.", "error");
+    });
+  };
+
+  // =========================
+  // Save Kehadiran
+  // =========================
+  window.saveForm = function(e){
+    e.preventDefault();
+    const csrfToken = document.querySelector("input[name='csrfmiddlewaretoken']").value;
+    const eventId = document.getElementById("eventSelect")?.value;
+    if(!eventId){ showFeedback("⚠️ Pilih Event dulu!", "error"); return; }
+    document.getElementById("eventHidden").value = eventId;
+
+    const formData = new FormData(e.target);
+    const wakilChecked = document.getElementById("wakilCheck")?.checked;
+    formData.set("status", wakilChecked ? "W" : "P");
+
+    fetch("/save-peserta/", {
+      method: "POST",
+      headers: { "X-CSRFToken": csrfToken },
+      body: new URLSearchParams(formData)
+    })
+    .then(r => r.json())
+    .then(data => {
+      if(data.success){
+        showFeedback("✅ Kehadiran berjaya disimpan", "success");
+        handleResponse(data);
+        cancelForm();
+        if(data.resit_url){ window.open(data.resit_url, "_blank"); }
+      }else{
+        showFeedback(`✘ ${data.error}`, "error");
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      showFeedback("✘ Ralat sistem. Cuba lagi.", "error");
+    });
+  };
+
+  // =========================
+  // Cancel Form
+  // =========================
+  window.cancelForm = function(){
+    document.getElementById("overlayForm")?.classList.add("d-none");
+    document.querySelector(".poskad-form")?.reset();
+    document.getElementById("manual_no_siri").value = "";
+    document.getElementById("wakilCard")?.classList.add("d-none");
+    document.getElementById("wakilCheck").checked = false;
+    document.getElementById("statusField").value = "P";
+  };
+
+  // =========================
+  // Tick Wakil
+  // =========================
+  document.getElementById("wakilCheck")?.addEventListener("change", function(){
+    const wakilCard = document.getElementById("wakilCard");
+    const statusField = document.getElementById("statusField");
+    if(this.checked){
+      wakilCard.classList.remove("d-none");
+      statusField.value = "W";
+    }else{
+      wakilCard.classList.add("d-none");
+      statusField.value = "P";
+      document.querySelector("[name='hubungan']").value = "";
+      document.querySelector("[name='nama_wakil']").value = "";
+      document.querySelector("[name='no_kp_wakil']").value = "";
+    }
+  });
+
+});
+
+document.getElementById("wakilCheck")?.addEventListener("change", function(){
+  const form = document.querySelector(".poskad-form");
+  if(this.checked){
+    form.classList.add("with-wakil");   // expand + show wakil card
+  } else {
+    form.classList.remove("with-wakil"); // shrink + hide wakil card
+  }
+});
+
+
+function toggleBox() {
+  const box = document.querySelector('.summary-box.bg-danger-subtle, .summary-box.bg-warning-subtle');
+  if (!box) return;
+
+  const title = box.querySelector('h6');
+
+  // fade out dulu
+  box.style.opacity = 0;
+
+  setTimeout(() => {
+    if (box.classList.contains('bg-danger-subtle')) {
+      box.classList.remove('bg-danger-subtle');
+      box.classList.add('bg-warning-subtle');
+      title.textContent = "Belum Hadir";
+    } else {
+      box.classList.remove('bg-warning-subtle');
+      box.classList.add('bg-danger-subtle');
+      title.textContent = "Tidak Hadir";
+    }
+    // fade in balik
+    box.style.opacity = 1;
+  }, 1000); // tunggu 1s untuk fade out
+}
+
+// jalankan setiap 5 saat
+setInterval(toggleBox, 5000);
+
+
+document.getElementById("no_kp_wakil").addEventListener("input", function(e) {
+  let val = e.target.value.replace(/\D/g, ""); // buang semua bukan digit
+  if (val.length > 6) val = val.slice(0,6) + "-" + val.slice(6);
+  if (val.length > 9) val = val.slice(0,9) + "-" + val.slice(9);
+  if (val.length > 14) val = val.slice(0,14); // limit 12 digit + 2 dash
+  e.target.value = val;
+});
+
+document.getElementById("no_kp_wakil").addEventListener("blur", function(e) {
+  let ic = e.target.value;
+  fetch(`/check_ic/?no_kp_wakil=${encodeURIComponent(ic)}`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.exists) {
+        alert("No K/P Wakil sudah wujud, sila masukkan IC lain.");
+        e.target.value = "";
+      }
+    });
+});
+
+
+</script>
+
+
+<style>
+
+/* =========================
+   Global Styling
+   ========================= */
+body {
+  min-height: 100vh;
+  font-family: 'Poppins', sans-serif;
+}
+
+/* =========================
+   Card Styling
+   ========================= */
+.card {
+  border-radius: 20px !important;
+  overflow: hidden;
+  box-shadow: 2px 4px 8px rgba(0,0,0,0.1);
+}
+
+.card-header.bg-info {
+  background: linear-gradient(135deg, #a6c1ee, #fbc2eb) !important;
+  border-radius: 20px 20px 0 0 !important;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.card-body.bg-light {
+  background: rgba(255,255,255,0.25) !important; /* putih semi-transparent */
+  backdrop-filter: blur(8px);                    /* efek kaca */
+  border-radius: 0 0 20px 20px !important;
+}
+
+/* =========================
+   Overlay Styling
+   ========================= */
+.overlay {
+  position: fixed;
+  top:0; left:0; right:0; bottom:0;
+  background: rgba(0,0,0,0.5);
+  display:flex;
+  justify-content:flex-end; /* rapat ke kanan */
+  align-items:flex-start;   /* ikut atas */
+  z-index:9999;
+  overflow-y:auto;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+
+.poskad-form {
+  background:transparent;
+  padding:1.5rem;
+  border-radius:16px;
+  width:100%;
+  max-width:800px;   /* cukup luas untuk 2 kad */
+  max-height:100vh;
+  overflow-y:fixed;
+  box-shadow:0 6px 18px rgba(0,0,0,0.15);
+  animation: fadeIn 0.4s ease;
+}
+
+/* =========================
+   Poskad Styling
+   ========================= */
+.poskad-container {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.poskad-card {
+  flex: 1 1 48%;
+  max-width: 48%;
+  border-radius: 20px;
+  padding: 1rem;
+  background: linear-gradient(135deg, #fdfbfb, #ebedee);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  will-change: transform, box-shadow;
+}
+.poskad-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+}
+.poskad-card h5 {
+  font-size:1rem;
+  margin-bottom:0.75rem;
+  text-align: center;
+  background: linear-gradient(135deg, #a6c1ee, #fbc2eb);
+  color: #2c3e50;
+  padding: 6px;
+  border-radius: 8px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* Kad Wakil highlight */
+#wakilCard {
+  background: linear-gradient(135deg, #e0f7fa, #fdfbfb);
+}
+
+/* Label styling dalam overlay */
+.poskad-card label {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background-color: transparent; /* putih semi-transparent */
+  color: #000; /* teks hitam */
+  font-weight: 500;
+  font-style: bold;  /* italic */
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .poskad-container { flex-direction: column; }
+  .poskad-card { max-width: 100%; }
+}
+
+
+
+
+/* =========================
+   Floating Label Styling
+   ========================= */
+.form-group {
+  position: relative;
+  margin: 12px 0;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  border: 2px solid #f59de7;
+  border-radius: 30px;
+  background: transparent;
+  transition: all 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  border-color: #fbc2eb;
+  box-shadow: 0 0 8px rgba(166,193,238,0.6);
+}
+
+.form-group label {
+  position: absolute;
+  left: 16px;
+  top: 10px;
+  font-size: 0.85rem;
+  color: #fff;                     /* tulisan putih */
+  pointer-events: none;
+  background: #ff758c;             /* pink pastel */
+  padding: 0 6px;
+  border-radius: 6px;
+  animation: pulsePinkOrange 4s infinite; /* lebih perlahan */
+  transition: all 0.3s ease;
+}
+
+/* Animasi pulse pink-orange pastel */
+@keyframes pulsePinkOrange {
+  0%   { box-shadow: 0 0 0 0 rgba(255,117,140,0.4); }
+  50%  { box-shadow: 0 0 8px 3px rgba(255,165,94,0.6); } /* orange pastel glow */
+  100% { box-shadow: 0 0 0 0 rgba(255,117,140,0.4); }
+}
+
+.form-group input:focus ~ label,
+.form-group input:not(:placeholder-shown) ~ label,
+.form-group textarea:focus ~ label,
+.form-group textarea:not(:placeholder-shown) ~ label,
+.form-group select:focus ~ label,
+.form-group select:not([value=""]) ~ label {
+  top: -8px;
+  left: 12px;
+  font-size: 0.75rem;
+  color: #000;                     
+  background: linear-gradient(135deg, #fbc2eb, #ffaf7b); /* pink → orange pastel gradient */
+  font-weight: 600;
+}
+
+
+/* =========================
+   Button Styling
+   ========================= */
+.btn {
+  border-radius: 30px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #a6c1ee, #fbc2eb);
+  border: none;
+  color: #2c3e50;
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #fbc2eb, #a6c1ee);
+}
+.btn-success {
+  background: linear-gradient(135deg, #a8e6cf, #dcedc1);
+  border: none;
+  color: #2c3e50;
+}
+.btn-success:hover {
+  background: linear-gradient(135deg, #dcedc1, #a8e6cf);
+}
+.btn-back {
+  background: #ffeeba;
+  border: none;
+  color: #333;
+}
+.btn-back:hover {
+  background: #f8d775;
+  color: #000;
+}
+
+/* =========================
+   Feedback Styling
+   ========================= */
+#manualFeedback {
+  font-weight: bold;
+  padding: 8px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+.feedback-success {
+  background: #d4edda;
+  color: #155724;
+}
+.feedback-error {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+
+/* =========================
+   Summary Box Styling
+   ========================= */
+.summary-box {
+  padding: 1rem;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 1s ease, opacity 1s ease;
+  text-align: center;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+/* Hijau pastel (Peserta) */
+.summary-box.bg-success-subtle {
+  background: linear-gradient(135deg, #f0fff4, #d4edda);
+}
+
+/* Biru pastel (Wakil) */
+.summary-box.bg-info-subtle {
+  background: linear-gradient(135deg, #f0faff, #d1ecf1);
+}
+
+/* Merah pastel (Tidak Hadir) */
+.summary-box.bg-danger-subtle {
+  background: linear-gradient(135deg, #fff5f5, #f8d7da);
+  animation: pulseGlowRed 2s infinite;
+}
+
+/* Kuning pastel (Belum Hadir) */
+.summary-box.bg-warning-subtle {
+  background: linear-gradient(135deg, #fffbea, #fff3cd);
+  animation: pulseGlowYellow 2s infinite;
+}
+
+/* Hover effect lembut */
+.summary-box:hover {
+  transform: translateY(-5px) scale(1.02);
+  box-shadow: 0 0 12px rgba(200,200,200,0.4);
+}
+
+/* Pulse glow merah */
+@keyframes pulseGlowRed {
+  0% { box-shadow: 0 0 0 rgba(220,53,69,0.6); opacity: 1; }
+  50% { box-shadow: 0 0 20px rgba(220,53,69,0.8); opacity: 0.85; }
+  100% { box-shadow: 0 0 0 rgba(220,53,69,0.6); opacity: 1; }
+}
+
+/* Pulse glow kuning */
+@keyframes pulseGlowYellow {
+  0% { box-shadow: 0 0 0 rgba(255,193,7,0.6); opacity: 1; }
+  50% { box-shadow: 0 0 20px rgba(255,193,7,0.8); opacity: 0.85; }
+  100% { box-shadow: 0 0 0 rgba(255,193,7,0.6); opacity: 1; }
+}
+
+
+.header {
+  text-align:center;
+  margin-bottom:4px;   /* kecilkan margin bawah */
+  border-bottom:1px dashed #aaa;
+  padding-bottom:2px;  /* kecilkan padding bawah */
+}
+
+.section {
+  border:1px solid #ddd;
+  padding:5px;
+  border-radius:4px;
+  margin-top:3px;      /* kecilkan jarak atas */
+  font-size:9px;
+}
+
+/* =========================
+   Log Table Styling (Light Glassmorphism)
+   ========================= */
+#log-table {
+  font-size: 0.80rem;
+  border-collapse: collapse;
+  width: 100%;
+  backdrop-filter: blur(12px);
+  background: rgba(255,255,255,0.05); /* frosted putih lembut */
+  color: #2c3e50;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Header */
+#log-table thead th {
+  background: rgba(200,200,200,0.6);
+  color: #2c3e50;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-align: center;
+  padding: 10px;
+  border: none;
+}
+
+/* Cell */
+#log-table td {
+  padding: 6px 8px;
+  vertical-align: middle;
+  border: 1px solid rgba(0,0,0,0.1);
+}
+
+/* Striped frosted rows */
+#log-table tbody tr:nth-child(odd) {
+  background-color: rgba(255,255,255,0.35);
+}
+#log-table tbody tr:nth-child(even) {
+  background-color: rgba(255,255,255,0.45);
+}
+
+/* Border kiri ikut status */
+#log-table tbody tr.status-P {
+  border-left: 4px solid #81c784; /* hijau pastel */
+}
+#log-table tbody tr.status-W {
+  border-left: 4px solid #4fc3f7; /* biru pastel */
+}
+
+/* Hover effect kaca berkilau */
+#log-table tbody tr:hover {
+  background: rgba(255,255,255,0.6);
+  box-shadow: 0 0 20px rgba(129,199,132,0.4),
+              0 0 20px rgba(79,195,247,0.4);
+  transform: scale(1.01);
+  transition: all 0.4s ease;
+}
+
+/* Column No KP min width */
+#log-table td:nth-child(4),
+#log-table th:nth-child(4) {
+  min-width: 130px;
+  white-space: nowrap;
+}
+
+/* Column No KP min width */
+#log-table td:nth-child(5),
+#log-table th:nth-child(5) {
+  min-width: 130px;
+  white-space: nowrap;
+}
+
+/* Column No KP min width */
+#log-table td:nth-child(9),
+#log-table th:nth-child(9) {
+  min-width: 130px;
+  white-space: nowrap;
+}
+/* =========================
+   Badge Styling
+   ========================= */
+.badge-status {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #fff;
+}
+.badge-status.P {
+  background-color: #81c784;
+  animation: pulse-green 2s infinite;
+}
+.badge-status.W {
+  background-color: #4fc3f7;
+  animation: pulse-blue 2s infinite;
+}
+@keyframes pulse-green {
+  0% { box-shadow: 0 0 0 0 rgba(129,199,132,0.6); }
+  70% { box-shadow: 0 0 0 10px rgba(129,199,132,0); }
+  100% { box-shadow: 0 0 0 0 rgba(129,199,132,0); }
+}
+@keyframes pulse-blue {
+  0% { box-shadow: 0 0 0 0 rgba(79,195,247,0.6); }
+  70% { box-shadow: 0 0 0 10px rgba(79,195,247,0); }
+  100% { box-shadow: 0 0 0 0 rgba(79,195,247,0); }
+}
+
+/* =========================
+   Pagination Styling (Light Glassmorphism)
+   ========================= */
+.pagination .page-link {
+  background: rgba(255,255,255,0.25);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(0,0,0,0.1);
+  color: #2c3e50;
+  border-radius: 8px;
+  margin: 0 2px;
+  transition: all 0.3s ease;
+}
+.pagination .page-link:hover {
+  background: rgba(129,199,132,0.25); /* hijau pastel hover */
+  color: #2c3e50;
+  transform: scale(1.05);
+}
+.pagination .page-item.active .page-link {
+  background: rgba(79,195,247,0.35); /* biru pastel aktif */
+  color: #fff;
+  border: none;
+  box-shadow: 0 0 10px rgba(79,195,247,0.4);
+}
+.pagination .page-item.disabled .page-link {
+  background: rgba(255,255,255,0.15);
+  color: #aaa;
+  border: none;
+}
+
+</style>
+
+{% endblock %}

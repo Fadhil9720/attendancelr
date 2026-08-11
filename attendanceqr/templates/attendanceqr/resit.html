@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RESIT KEHADIRAN & MAKLUMBALAS</title>
+<style>
+@page {
+  size: 80mm auto;
+  margin: 5mm;
+}
+
+body {
+  width: 80mm;
+  margin: 0 auto;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  color: #000;
+  line-height: 1.6;
+  text-transform: uppercase;
+  font-weight: bold;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  background: #fff;
+}
+
+/* HEADER */
+.header { text-align:center; margin-bottom:8px; border-bottom:1px dashed #000; padding-bottom:5px; }
+.header img { width:30px; height:30px; display:block; margin:0 auto 3px; }
+.header .title { font-size:14px; font-weight:900; }
+.header .subtitle { font-size:11px; }
+
+/* BADGE */
+.badge { display:inline-block; padding:3px 10px; font-size:11px; border-radius:10px; font-weight:bold; color:#fff; background:#000; }
+
+/* SECTION */
+.section { border:1px solid #000; padding:6px; border-radius:4px; margin-top:6px; font-size:11px; }
+.section-title { font-weight:900; border-bottom:1px solid #000; margin-bottom:4px; font-size:11px; }
+.info p { margin:3px 0; font-size:11px; }
+.info b { font-weight:900; }
+
+/* NO SIRI */
+.no-siri { text-align:center; font-size:13px; font-weight:900; margin:8px 0; border:1px dashed #000; padding:5px; }
+
+/* COP AREA */
+.cop-area { display: flex; justify-content: center; margin-top: 15px; }
+.stamp {
+  border: 2px solid #000;
+  border-radius: 50%;
+  width: 85px; height: 85px;
+  display: flex; justify-content: center; align-items: center;
+  font-weight: 900; font-size: 12px; color:#000;
+}
+
+/* SIGNATURE AREA */
+.signature-area { margin-top:20px; }
+.signature-box { border-top:1px solid #000; margin-top:40px; text-align:center; font-size:10px; }
+
+/* REMARK AREA */
+.remark-area { margin-top:20px; border:1px dashed #000; padding:12px; min-height:60px; font-size:11px; }
+
+/* FOOTER */
+.footer-box { margin-top:12px; padding:5px; border-radius:4px; background:#fff; text-align:center; font-size:10px; border-top:1px dashed #000; }
+
+/* FEEDBACK OPTIONS */
+.feedback-options { margin-top:10px; font-size:12px; }
+.feedback-options label { display:block; margin:5px 0; }
+
+/* PAGE BREAK */
+.page-break { page-break-after: always; }
+
+/* Buttons */
+.btn-bar { text-align:center; margin-top:12px; }
+.btn { display:inline-block; margin:2px; padding:5px 10px; font-size:10px; border-radius:4px; border:none; cursor:pointer; }
+#printBtn { background:#000; color:#fff; }
+#printBtn:hover { background:#444; }
+</style>
+</head>
+
+<body>
+
+<!-- ================= RESIT KEHADIRAN ================= -->
+<div id="resitKehadiran">
+  <div class="header">
+    <img src="/static/attendanceqr/pppnp.webp" alt="LOGO">
+    <div class="title">RESIT KEHADIRAN</div>
+    <div class="subtitle">{{ event.nama }}</div>
+  </div>
+
+  <div class="badge">{{ status }}</div>
+  <div class="no-siri">NO SIRI: {{ no_siri }}</div>
+
+  <div class="section info">
+    <div class="section-title">MAKLUMAT PESERTA</div>
+    <p><b>NAMA PESERTA:</b> {{ nama }}</p>
+    <p><b>NO KP PESERTA:</b> {{ no_kp }}</p>
+
+    {% if status == 'WAKIL' %}
+      <p><b>NAMA WAKIL:</b> {{ wakil }}</p>
+      <p><b>NO KP WAKIL:</b> {{ no_kp_wakil }}</p>
+    {% endif %}
+
+    <p><b>TARIKH & MASA (MYT):</b> {{ masa }}</p>
+    <p><b>STATUS:</b> {{ status }}</p>
+    <p><b>DIREKODKAN OLEH:</b> {{ user }}</p>
+  </div>
+
+  <div class="cop-area">
+    <div class="stamp">{% if status == 'SENDIRI' %} HADIR {% else %} WAKIL {% endif %}</div>
+  </div>
+
+  <div class="signature-area">
+    {% if status == 'SENDIRI' %}
+      <div class="signature-box">TANDATANGAN PESERTA</div>
+    {% else %}
+      <div class="signature-box">TANDATANGAN WAKIL</div>
+    {% endif %}
+  </div>
+
+  <div class="remark-area">
+    CATATAN / REMARK PETUGAS:
+    <br><br>
+  </div>
+
+  <div class="footer-box">
+    {% if status == 'SENDIRI' %}
+      RESIT INI ADALAH BUKTI KEHADIRAN RASMI PESERTA.
+    {% else %}
+      RESIT INI ADALAH BUKTI KEHADIRAN MELALUI WAKIL YANG SAH.
+    {% endif %}
+    <br>© ATTENDANCE SYSTEM
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- ================= RESIT MAKLUMBALAS ================= -->
+<div id="resitMaklumbalas">
+  <div class="header">
+    <img src="/static/attendanceqr/pppnp.webp" alt="LOGO">
+    <div class="title">RESIT MAKLUMBALAS</div>
+    <div class="subtitle">{{ event.nama }}</div>
+  </div>
+
+  <div class="no-siri">NO SIRI: {{ no_siri }}</div>
+
+  <div class="feedback-options">
+    <label><input type="checkbox"> 😀 PUASHATI</label>
+    <label><input type="checkbox"> ☹️ TIDAK PUASHATI</label>
+  </div>
+
+  <div class="signature-area">
+    <div class="signature-box">TANDATANGAN PESERTA</div>
+  </div>
+</div>
+
+<!-- Buttons -->
+<div class="btn-bar">
+  <button id="printBtn" class="btn" onclick="window.print()">🖨 CETAK SEMUA RESIT</button>
+</div>
+
+</body>
+</html>

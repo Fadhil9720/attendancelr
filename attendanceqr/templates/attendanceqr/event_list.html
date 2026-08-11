@@ -1,0 +1,146 @@
+{% extends "attendanceqr/base.html" %}
+{% block content %}
+<div class="card shadow-sm p-2" style="max-width: 600px; margin:auto; border-radius: 12px;">
+  <h6 class="mb-3 text-center">📋 Senarai Event</h6>
+  <ul class="list-group list-group-flush small">
+    {% for e in events %}
+      <li class="list-group-item d-flex justify-content-between align-items-center py-2 fade-in pastel-row" style="font-size: 0.9rem;">
+        <div>
+           {{ e.nama }}
+          {% if e.tempat %} · 🏢 {{ e.tempat }}{% endif %}
+          {% if e.tarikh %} · 📅 {{ e.tarikh|date:"d/m/Y" }}{% endif %}
+        </div>
+        <div>
+  <a href="{% url 'edit_event' e.id %}" 
+     class="btn btn-sm edit-btn"
+     title="Edit Event">
+    <span class="material-icons">edit</span>
+  </a>
+</div>
+
+      </li>
+    {% empty %}
+      <li class="list-group-item text-center small fade-in">Tiada event lagi.</li>
+    {% endfor %}
+  </ul>
+</div>
+
+<style>
+
+  /* =========================
+   Sticky Notes Pastel WOW
+   ========================= */
+.list-group-item:nth-child(4n+1) { background: #fceaea; }
+.list-group-item:nth-child(4n+2) { background: #eaf6fc; }
+.list-group-item:nth-child(4n+3) { background: #eafce9; }
+.list-group-item:nth-child(4n+4) { background: #fffde9; }
+
+.list-group-item {
+  transition: all 0.4s ease;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  padding: 0.9rem 1.2rem;
+  position: relative;
+  transform-origin: center;
+}
+
+/* Tilt effect untuk setiap item */
+.list-group-item:nth-child(odd) { transform: rotate(-1.5deg); }
+.list-group-item:nth-child(even) { transform: rotate(1.5deg); }
+
+/* Hover effect lebih wow */
+.list-group-item:hover {
+  transform: scale(1.03) rotate(0deg);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+  z-index: 2;
+}
+
+/* =========================
+   Fade-in Animasi Cinematic
+   ========================= */
+.fade-in {
+  opacity: 0;
+  animation: fadeInUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+.fade-in:nth-child(1) { animation-delay: 0.1s; }
+.fade-in:nth-child(2) { animation-delay: 0.25s; }
+.fade-in:nth-child(3) { animation-delay: 0.4s; }
+.fade-in:nth-child(4) { animation-delay: 0.55s; }
+.fade-in:nth-child(5) { animation-delay: 0.7s; }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* =========================
+   Edit Event FAB Orange Pastel Playful
+   ========================= */
+.edit-btn {
+  border-radius: 50%; /* bulat */
+  width: 42px;
+  height: 42px;
+  background: linear-gradient(135deg, #ffd6a5, #ffb347, #ff9a76);
+  color: #fff;
+  font-size: 1.2rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Hover effect dengan bounce */
+.edit-btn:hover {
+  background: linear-gradient(135deg, #ffb347, #ff9a76);
+  box-shadow: 0 0 14px rgba(255,179,71,0.7);
+  animation: bounce 0.6s;
+}
+
+/* Active effect dengan shake + ripple */
+.edit-btn:active {
+  animation: shake 0.4s;
+}
+
+.edit-btn::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  background: radial-gradient(circle, #ffd6a5 0%, #ff9a76 60%, transparent 100%);
+  transform: scale(0);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.edit-btn:active::after {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  animation: rippleEffect 0.6s ease-out;
+}
+
+/* Keyframes */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+  60% { transform: translateY(4px); }
+}
+@keyframes shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+@keyframes rippleEffect {
+  from { transform: translate(-50%, -50%) scale(0); opacity: 0.7; }
+  to   { transform: translate(-50%, -50%) scale(20); opacity: 0; }
+}
+
+
+</style>
+{% endblock %}
