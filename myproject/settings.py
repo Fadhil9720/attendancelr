@@ -103,8 +103,11 @@ USE_TZ = True
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> b7b7ea9697960810e6c559d5b902298965cf505d
 
 
 # Static files (CSS, JavaScript, Images)
