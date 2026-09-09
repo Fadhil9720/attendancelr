@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>RESIT KEHADIRAN & MAKLUMBALAS</title>
+<title>RESIT KEHADIRAN & VOUCHER</title>
 <style>
 @page {
   size: 80mm auto;
@@ -60,10 +60,6 @@ body {
 
 /* FOOTER */
 .footer-box { margin-top:12px; padding:5px; border-radius:4px; background:#fff; text-align:center; font-size:10px; border-top:1px dashed #000; }
-
-/* FEEDBACK OPTIONS */
-.feedback-options { margin-top:10px; font-size:12px; }
-.feedback-options label { display:block; margin:5px 0; }
 
 /* PAGE BREAK */
 .page-break { page-break-after: always; }
@@ -133,23 +129,34 @@ body {
 
 <div class="page-break"></div>
 
-<!-- ================= RESIT MAKLUMBALAS ================= -->
-<div id="resitMaklumbalas">
+<!-- ================= RESIT VOUCHER ================= -->
+<div id="resitVoucher">
   <div class="header">
     <img src="/static/attendanceqr/pppnp.webp" alt="LOGO">
-    <div class="title">RESIT MAKLUMBALAS</div>
+    <div class="title">RESIT VOUCHER</div>
     <div class="subtitle">{{ event.nama }}</div>
   </div>
 
   <div class="no-siri">NO SIRI: {{ no_siri }}</div>
 
-  <div class="feedback-options">
-    <label><input type="checkbox"> 😀 PUASHATI</label>
-    <label><input type="checkbox"> ☹️ TIDAK PUASHATI</label>
+  <div class="section">
+    <div class="section-title">MAKLUMAT VOUCHER</div>
+    <!-- Kotak besar untuk Barangan Dapur -->
+    <div style="text-align:center; margin:12px 0; border:3px dashed #000; padding:18px; border-radius:12px; background:#f5f5f5;">
+      <div style="font-size:14px; font-weight:700; margin-bottom:6px;">🎁 VOUCHER TEBUSAN 🎁</div>
+      <div style="font-size:24px; font-weight:900; color:#000;">BARANGAN DAPUR</div>
+    </div>
+    <p><b>SAH DITEBUS:</b> <span id="voucherDate">{{ masa }}</span></p>
+    <p><b>SYARAT:</b> Hanya boleh ditebus pada hari event dan semasa majlis berjalan sahaja.</p>
   </div>
 
   <div class="signature-area">
     <div class="signature-box">TANDATANGAN PESERTA</div>
+  </div>
+
+  <div class="footer-box">
+    VOUCHER INI hanya SAH DIGUNAKAN SEMASA PROGRAM AGIHAN BERJALAN SAHAJA.
+    <br>© ATTENDANCE SYSTEM
   </div>
 </div>
 
