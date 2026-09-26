@@ -23,6 +23,29 @@ body {
   background: #fff;
 }
 
+/* Animasi printer */
+.resit-card {
+  opacity: 0;
+  transform: translateY(-100%);
+  animation: slidePrinter 1.2s ease forwards;
+  animation-play-state: paused; /* default pause */
+}
+
+@keyframes slidePrinter {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* HEADER */
 .header { text-align:center; margin-bottom:8px; border-bottom:1px dashed #000; padding-bottom:5px; }
 .header img { width:30px; height:30px; display:block; margin:0 auto 3px; }
@@ -75,7 +98,7 @@ body {
 <body>
 
 <!-- ================= RESIT KEHADIRAN ================= -->
-<div id="resitKehadiran">
+<div id="resitKehadiran" class="resit-card">
   <div class="header">
     <img src="/static/attendanceqr/pppnp.webp" alt="LOGO">
     <div class="title">RESIT KEHADIRAN</div>
@@ -130,7 +153,7 @@ body {
 <div class="page-break"></div>
 
 <!-- ================= RESIT VOUCHER ================= -->
-<div id="resitVoucher">
+<div id="resitVoucher" class="resit-card">
   <div class="header">
     <img src="/static/attendanceqr/pppnp.webp" alt="LOGO">
     <div class="title">RESIT VOUCHER</div>
@@ -141,7 +164,6 @@ body {
 
   <div class="section">
     <div class="section-title">MAKLUMAT VOUCHER</div>
-    <!-- Kotak besar untuk Barangan Dapur -->
     <div style="text-align:center; margin:12px 0; border:3px dashed #000; padding:18px; border-radius:12px; background:#f5f5f5;">
       <div style="font-size:14px; font-weight:700; margin-bottom:6px;">🎁 VOUCHER TEBUSAN 🎁</div>
       <div style="font-size:24px; font-weight:900; color:#000;">BARANGAN DAPUR</div>
@@ -164,6 +186,17 @@ body {
 <div class="btn-bar">
   <button id="printBtn" class="btn" onclick="window.print()">🖨 CETAK SEMUA RESIT</button>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const resits = document.querySelectorAll(".resit-card");
+  resits.forEach((resit, i) => {
+    setTimeout(() => {
+      resit.style.animationPlayState = "running";
+    }, i * 600); // delay supaya nampak keluar satu demi satu
+  });
+});
+</script>
 
 </body>
 </html>
