@@ -47,6 +47,7 @@ from django.contrib.auth.models import User
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from reportlab.pdfgen import canvas
+from attendanceqr.models import Peserta
 
 
 from django.contrib.auth.decorators import login_required
@@ -372,7 +373,9 @@ from django.db.models import Q
 from django.core.paginator import Paginator
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from .models import Event, Peserta   # <-- betulkan sini, guna Peserta
 
+# ---------------- Util Functions ----------------
 def kira_jantina(no_kp):
     try:
         last_digit = int(no_kp[-1])
@@ -397,6 +400,7 @@ def kira_umur(no_kp):
     except:
         return None
 
+# ---------------- Views ----------------
 @login_required
 def peserta_list(request):
     years = [str(y) for y in range(2026, 2032)]
@@ -408,10 +412,10 @@ def peserta_list(request):
     search_query = request.GET.get("q", "")
 
     events = Event.objects.all()
-    peserta = Peserta.objects.all().select_related("event")
+    peserta = Peserta.objects.all().select_related("event")   # <-- betulkan sini juga
 
     if tahun:
-        peserta = peserta.filter(tahun=tahun)
+        peserta = peserta.filter(event__tarikh__year=tahun)
 
     if selected_event_id and selected_event_id.isdigit():
         peserta = peserta.filter(event_id=int(selected_event_id))
@@ -427,8 +431,8 @@ def peserta_list(request):
         )
 
     total = peserta.count()
-    jumlah_sendiri = peserta.filter(status="P").count()
-    jumlah_wakil = peserta.filter(status="W").count()
+    jumlah_sendiri = peserta.filter(status="P").count() if hasattr(peserta.model, "status") else 0
+    jumlah_wakil = peserta.filter(status="W").count() if hasattr(peserta.model, "status") else 0
     jumlah_belum = total - (jumlah_sendiri + jumlah_wakil)
 
     if total > 0:
@@ -441,6 +445,7 @@ def peserta_list(request):
     # ---------------- Analisa Jantina & Umur ----------------
     lelaki = perempuan = 0
     umur_bawah_20 = umur_20_35 = umur_35_50 = umur_50_60 = umur_61_plus = umur_unknown = 0
+    unknown_list = []
 
     for p in peserta:
         jantina = kira_jantina(p.no_kp)
@@ -464,6 +469,7 @@ def peserta_list(request):
                 umur_61_plus += 1
         else:
             umur_unknown += 1
+            unknown_list.append(p)
 
     # ---------------- Kiraan Peratus ----------------
     if total > 0:
@@ -512,6 +518,7 @@ def peserta_list(request):
         "peratus_50_60": peratus_50_60,
         "peratus_61_plus": peratus_61_plus,
         "peratus_unknown": peratus_unknown,
+        "unknown_list": unknown_list,   # senarai peserta umur unknown
     })
 
 
@@ -885,9 +892,13 @@ def edit_peserta(request, pk):
         form = UploadPesertaForm(request.POST, instance=peserta)
         if form.is_valid():
             form.save()
+            messages.success(request, "✅ Peserta berjaya dikemaskini!")
             return redirect("peserta_list")
+        else:
+            messages.error(request, "❌ Ada masalah pada borang, sila semak semula.")
     else:
         form = UploadPesertaForm(instance=peserta)
+
     return render(request, "attendanceqr/edit_peserta.html", {"form": form})
 
 
